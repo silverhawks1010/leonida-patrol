@@ -5,6 +5,16 @@ All notable changes to Leonida Patrol. Versions follow `MAJOR.MINOR.PATCH`.
 Things marked *(experimental)* use game functions that are not fully verified
 yet: if something misbehaves, please open an issue with your `vise.log`.
 
+## Unreleased
+
+Lua only: no new plugin. *(not tested in the game yet)*
+
+### Fixed
+- **Prisoner stuck outside:** with no free seat in your car, a prisoner never tried to get in again, not even into another car. The mod now tells you and keeps looking.
+- **Court after a mod reload:** the charges of your prisoners are kept, so the case still goes to court at booking.
+- **Tickets after a mod reload:** offences you already cited in a stop stay cited.
+- **Suspension:** restarting the game or reloading the mod no longer ends it.
+
 ## 1.1.10 – 2026-12-20
 
 Small hotfix. New plugin: restart the game once after updating.

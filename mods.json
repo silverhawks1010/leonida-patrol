@@ -53,6 +53,13 @@
     "scripts/lib/leonida_patrol_shop.luau",
     "scripts/leonida_patrol/police_station.png",
     "scripts/leonida_patrol/sheriff_station.png",
+    "scripts/leonida_patrol/backup/ambulance.png",
+    "scripts/leonida_patrol/backup/emblem.png",
+    "scripts/leonida_patrol/backup/lane.png",
+    "scripts/leonida_patrol/backup/lock.png",
+    "scripts/leonida_patrol/backup/police.png",
+    "scripts/leonida_patrol/backup/pursuit.png",
+    "scripts/leonida_patrol/backup/tow.png",
     "scripts/leonida_patrol/blips/backup.png",
     "scripts/leonida_patrol/blips/callout.png",
     "scripts/leonida_patrol/blips/my_car.png",
@@ -118,6 +125,8 @@
     "Q": "Light bar on / off (RB + D-pad Up)",
     "Shift+Q": "Next light pattern (tap)",
     "G": "Siren (the game's own key; RB + D-pad Down)",
-    "Alt+B": "Request backup"
+    "Alt+B": "Request backup",
+    "Alt+G": "Shout a command (while aiming a gun at someone)",
+    "Alt+O": "Open or close the Hamlet PD gate"
   }
 }

@@ -62,7 +62,7 @@ LeonidaPatrolLauncher.exe -Uninstall           remove the mod, keep your saved d
 <details>
 <summary>Installing by hand</summary>
 
-Install VISE 0.5.x yourself (`Install-VISE.cmd` from the VISE Runner Bundle), set the three `vise.ini` values above, then copy this repo's `scripts` folder next
+Install VISE 0.8.0 or newer yourself (`Install-VISE.cmd` from the VISE Runner Bundle), set the three `vise.ini` values above, then copy this repo's `scripts` folder next
 to your runner `.exe`:
 
 ```
@@ -75,6 +75,8 @@ scripts\
     ├── sheriff_station.png
     └── voice\               radio clips (.opus)
 ```
+
+Copy `leonida_native.asi` and `leonida_rs.asi` from this repo's `plugins` folder into the `plugins` folder next to your runner `.exe`.
 
 Start the game and look for `leonida_patrol: loaded` in `vise.log`.
 </details>
@@ -90,7 +92,7 @@ Do this once, in this order:
 
 1. **Go on duty.** Drive to the Key Lento Police Department (or a station you
    added) and use the **GO ON DUTY** prompt. You get health, armour
-   and ammo, and $500 duty pay to start with.
+   and ammo, and $750 duty pay to start with.
 2. **Open the locker room.** On duty, the same prompt at the station now reads
    **LOCKER ROOM**. It sells armour, a first aid kit and ammo, and holds the
    car options below.
@@ -98,7 +100,7 @@ Do this once, in this order:
    car shop next to the station (locker room → **Patrol car
    shop**). **LB / RB** switch the model, **A** buys it and opens its equipment:
    light bar, livery, push bar, cage and paint. **X** takes the car, **B** leaves.
-   The first model in the list is the Stanier ($500); better models cost more and need a higher rank.
+   The first model in the list is the Stanier ($275); better models cost more and need a higher rank.
    To change the car you drive, park it near the shop and open the shop again.
 4. **Bring the car to you.** Lost it or parked far away? Locker room →
    **Bring my car**. **Repair patrol car** costs $100.

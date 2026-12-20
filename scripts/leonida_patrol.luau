@@ -653,6 +653,8 @@ type Prisoner = {
     blip: number?,
     timer: number,
     seat_try: number,
+    no_seat: string?, -- the car that had no free seat (V.find_seat)
+    seat_wait: number?, -- seconds until that car is looked at again
     name: string,
     case: any?, -- charges for court (lib/leonida_patrol_career.luau)
 }
@@ -2518,7 +2520,19 @@ C.SHOT_WINDOW_S = 4
 C.SHOT_RANGE_M = 120
 C.SUSPEND_S = 300
 V.last_shot = nil :: number?
-V.suspended_until = 0
+-- The seconds left are saved (V.save_suspension), so a restart or reload does not end a suspension; clock_s starts at 0.
+V.suspended_until = math.clamp(load_num("suspend_left"), 0, C.SUSPEND_S)
+V.suspend_saved = V.suspended_until > 0
+function V.save_suspension()
+    local left = V.suspended_until - clock_s
+    if left > 0 then
+        vise.storage.set("suspend_left", left)
+        V.suspend_saved = true
+    elseif V.suspend_saved then
+        vise.storage.remove("suspend_left")
+        V.suspend_saved = false
+    end
+end
 V.misconduct = vise.storage.get("misconduct")
 if type(V.misconduct) ~= "number" then
     V.misconduct = 0
@@ -4207,6 +4221,31 @@ function V.unload_prisoner(p: Prisoner)
     hint("PRISONER", p.name .. " is out of the car. Walk them to the station door to book them.", 6)
 end
 
+-- Moves p.seat_try on to a free seat of the car. With none free it says so once per car and looks again every second,
+-- so another car (or a seat that gets free) works.
+function V.find_seat(p: Prisoner, car: string, dt: number): boolean
+    if p.no_seat == car then
+        p.seat_wait = (p.seat_wait or 0) - dt
+        if (p.seat_wait :: number) > 0 then
+            return false
+        end
+    end
+    while p.seat_try <= #C.SEATS and not seat_free(car, C.SEATS[p.seat_try]) do
+        p.seat_try += 1
+    end
+    if p.seat_try <= #C.SEATS then
+        p.no_seat = nil
+        return true
+    end
+    p.seat_try = 1
+    p.seat_wait = 1.0
+    if p.no_seat ~= car then
+        p.no_seat = car
+        hint("PRISONER", "No free seat for " .. p.name .. ". Take another car or call transport (" .. ctl("transport") .. ").", 6)
+    end
+    return false
+end
+
 local function update_prisoners(me: string, dt: number)
     local my_car = vehicle_of(me)
     local keep: { Prisoner } = {}
@@ -4228,10 +4267,7 @@ local function update_prisoners(me: string, dt: number)
                 local d = dist_between(me, p.ped)
                 p.task_timer = (p.task_timer or 0) + dt
                 if my_car ~= nil and d < 30 then
-                    while p.seat_try <= #C.SEATS and not seat_free(my_car, C.SEATS[p.seat_try]) do
-                        p.seat_try += 1
-                    end
-                    if p.seat_try <= #C.SEATS then
+                    if V.find_seat(p, my_car, dt) then
                         task_call("TASK::TASK_ENTER_VEHICLE", "h,h,i32,i32,f32,i32->",
                             p.ped, my_car, 15000, C.SEATS[p.seat_try], 2.0, 1)
                         p.stage = "boarding"
@@ -4249,6 +4285,7 @@ local function update_prisoners(me: string, dt: number)
                     p.timer = 2 -- the loading stage confirms it at once
                 elseif my_car == nil then
                     p.stage = "cuffed" -- the officer got out again: follow
+                    p.seat_try = 1 -- the next car may be another one
                     p.task_timer = 99
                 elseif p.timer > 15 then
                     -- walking in did not work: seat them directly
@@ -4260,10 +4297,7 @@ local function update_prisoners(me: string, dt: number)
             elseif p.stage == "cuffed" then
                 if my_car ~= nil and dist_between(me, p.ped) < C.LOAD_IN_CAR_M then
                     -- find a free seat and put the prisoner in it
-                    while p.seat_try <= #C.SEATS and not seat_free(my_car, C.SEATS[p.seat_try]) do
-                        p.seat_try += 1
-                    end
-                    if p.seat_try <= #C.SEATS then
+                    if V.find_seat(p, my_car, dt) then
                         call("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", p.ped, false)
                         call("PED::SET_PED_INTO_VEHICLE", "h,h,i32->", p.ped, my_car, C.SEATS[p.seat_try])
                         p.stage = "loading"
@@ -4725,12 +4759,13 @@ function V.save_work()
             record = s.record, doc = V.doc_extra and V.doc_extra[s.record], mood = s.mood,
             mood_done = s.mood_done, stall_tries = s.stall_tries, driver_out = s.driver_out, max_v = s.max_v,
             foot = s.foot, twist_done = s.twist_done, cuffed = s.cuffed, stype = s.stype,
+            cited = s.cited, ticketed = s.ticketed,
         }
     end
     if #prisoners > 0 then
         local list = {}
         for _, p in prisoners do
-            table.insert(list, { ped = V.hex(p.ped), stage = p.stage, name = p.name, seat_try = p.seat_try })
+            table.insert(list, { ped = V.hex(p.ped), stage = p.stage, name = p.name, seat_try = p.seat_try, case = p.case })
         end
         data.prisoners = list
     end
@@ -4783,6 +4818,8 @@ function V.load_work(me: string)
             st.foot = sd.foot == true
             st.twist_done = sd.twist_done == true
             st.cuffed = sd.cuffed == true
+            st.cited = if type(sd.cited) == "table" then sd.cited else nil
+            st.ticketed = sd.ticketed == true
             if st.driver_out then
                 move_blip(st.blip, drv)
             end
@@ -4806,6 +4843,7 @@ function V.load_work(me: string)
                 table.insert(prisoners, {
                     ped = ped, stage = pd.stage or "cuffed", blip = follow_blip(ped, C.COLOR_YELLOW, "prisoner"), timer = 0,
                     seat_try = pd.seat_try or 1, name = pd.name or "Prisoner", task_timer = nil,
+                    case = if type(pd.case) == "table" and type(pd.case.charges) == "table" then pd.case else nil,
                 })
             end
         end
@@ -5076,6 +5114,7 @@ V.tick_body = function(dt: number)
     if V.stamp_timer >= C.STAMP_EVERY_S then
         V.stamp_timer = 0
         V.stamp_session()
+        V.save_suspension()
         if V.save_loaded then
             V.save_loaded = false
             V.dress = nil
@@ -5448,6 +5487,7 @@ V.tick_body = function(dt: number)
         if V.want_suspend then
             V.want_suspend = false
             V.suspended_until = clock_s + C.SUSPEND_S
+            V.save_suspension()
             set_duty(me, false)
             end
         MT.lap("input_actions")
